@@ -3,11 +3,12 @@ from uuid import UUID, uuid4
 from datetime import UTC, datetime
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from .contracts import BookingCreate, Credentials, EventCreate
+from .contracts import BookingCreate, Credentials, EventCreate, PaymentCreate, RefundCreate
+from .money import remaining_after_refund
 from .db import connect
 from .security import hash_password, new_token, token_hash, verify_password
 
-app = FastAPI(title="Ticket Benchmark — Clean Target", version="0.2.0")
+app = FastAPI(title="Ticket Benchmark — Clean Target", version="0.3.0")
 bearer = HTTPBearer(auto_error=False)
 # Same expensive password check for missing accounts; reduces username enumeration.
 DUMMY_HASH = hash_password("not-an-actual-account-password")
@@ -140,7 +141,90 @@ def cancel(booking_id: UUID, user=Depends(current_user)):
         if booking["status"] == "cancelled":
             return booking
         if booking["status"] != "reserved":
-            raise HTTPException(409, "Only reservations can be cancelled in this version")
+            raise HTTPException(409, "Confirmed bookings require a refund")
         return conn.execute(
             "UPDATE bookings SET status='cancelled' WHERE id=%s RETURNING id,status",(booking_id,)
         ).fetchone()
+
+def lock_owned_booking(conn, booking_id, user_id):
+    """Serialize all payment/refund/cancel operations on the same booking."""
+    row = conn.execute(
+        "SELECT b.id,b.amount_paise,b.status,e.starts_at FROM bookings b "
+        "JOIN seats s ON s.id=b.seat_id JOIN events e ON e.id=s.event_id "
+        "WHERE b.id=%s AND b.user_id=%s FOR UPDATE OF b", (booking_id,user_id)
+    ).fetchone()
+    if not row:
+        raise HTTPException(404, "Booking not found")
+    return row
+
+@app.post("/bookings/{booking_id}/payments", status_code=201)
+def pay(booking_id: UUID, data: PaymentCreate, user=Depends(current_user)):
+    """Simulate one successful payment. No gateway, financial details, or real money."""
+    with connect() as conn:
+        booking = lock_owned_booking(conn, booking_id, user["id"])
+        previous = conn.execute(
+            "SELECT id,booking_id,amount_paise,idempotency_key FROM payments WHERE booking_id=%s",
+            (booking_id,)
+        ).fetchone()
+        if previous:
+            if previous["idempotency_key"] != data.idempotency_key:
+                raise HTTPException(409, "Booking already paid with a different key")
+            return {k:v for k,v in previous.items() if k != "idempotency_key"}
+        if booking["status"] != "reserved" or booking["starts_at"] <= datetime.now(UTC):
+            raise HTTPException(409, "Booking cannot be paid")
+        payment = conn.execute(
+            "INSERT INTO payments(id,booking_id,idempotency_key,amount_paise) VALUES (%s,%s,%s,%s) "
+            "RETURNING id,booking_id,amount_paise",
+            (uuid4(),booking_id,data.idempotency_key,booking["amount_paise"])
+        ).fetchone()
+        conn.execute("UPDATE bookings SET status='confirmed' WHERE id=%s", (booking_id,))
+        return payment
+
+@app.get("/bookings/{booking_id}/payment")
+def get_payment(booking_id: UUID, user=Depends(current_user)):
+    with connect() as conn:
+        result=conn.execute(
+            "SELECT p.id,p.booking_id,p.amount_paise,p.refunded_paise FROM payments p "
+            "JOIN bookings b ON b.id=p.booking_id WHERE b.id=%s AND b.user_id=%s",(booking_id,user["id"])
+        ).fetchone()
+        if not result:
+            raise HTTPException(404, "Payment not found")
+        return result
+
+@app.post("/bookings/{booking_id}/refunds", status_code=201)
+def refund(booking_id: UUID, data: RefundCreate, user=Depends(current_user)):
+    """Return a partial or full simulated refund with a booking-scoped request key."""
+    with connect() as conn:
+        booking = lock_owned_booking(conn, booking_id, user["id"])
+        payment = conn.execute(
+            "SELECT id,amount_paise,refunded_paise FROM payments WHERE booking_id=%s FOR UPDATE",
+            (booking_id,)
+        ).fetchone()
+        if not payment:
+            raise HTTPException(409, "Booking has no payment")
+        previous = conn.execute(
+            "SELECT id,payment_id,amount_paise FROM refunds WHERE payment_id=%s AND idempotency_key=%s",
+            (payment["id"],data.idempotency_key)
+        ).fetchone()
+        if previous:
+            if previous["amount_paise"] != data.amount_paise:
+                raise HTTPException(409, "Idempotency key reused with a different amount")
+            return previous
+        if booking["status"] != "confirmed":
+            raise HTTPException(409, "Booking cannot be refunded")
+        try:
+            remaining = remaining_after_refund(payment["amount_paise"],payment["refunded_paise"],data.amount_paise)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        result = conn.execute(
+            "INSERT INTO refunds(id,payment_id,idempotency_key,amount_paise) VALUES (%s,%s,%s,%s) "
+            "RETURNING id,payment_id,amount_paise",
+            (uuid4(),payment["id"],data.idempotency_key,data.amount_paise)
+        ).fetchone()
+        conn.execute(
+            "UPDATE payments SET refunded_paise=refunded_paise+%s WHERE id=%s",
+            (data.amount_paise,payment["id"])
+        )
+        if remaining == 0:
+            conn.execute("UPDATE bookings SET status='cancelled' WHERE id=%s", (booking_id,))
+        return result

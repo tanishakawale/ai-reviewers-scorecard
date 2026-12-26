@@ -33,3 +33,9 @@ class EventCreate(StrictInput):
 
 class BookingCreate(StrictInput):
     seat_id: UUID
+
+class PaymentCreate(StrictInput):
+    idempotency_key: str = Field(min_length=8, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$")
+
+class RefundCreate(PaymentCreate):
+    amount_paise: int = Field(gt=0, le=100_000_000, strict=True)

@@ -70,3 +70,90 @@ class TicketLiveTests(unittest.TestCase):
         self.assertEqual(sorted(results),[201,409])
         seats=self.client.get(f"/events/{self.event_id}/seats").json()
         self.assertEqual(sum(s["available"] for s in seats),1)
+
+    def create_reservation(self):
+        response = self.client.post("/bookings",headers=self.a,json={"seat_id":self.seat})
+        self.assertEqual(response.status_code,201,response.text)
+        return response.json()["id"]
+
+    def pay_booking(self, booking, key="charge-001", headers=None):
+        return self.client.post(f"/bookings/{booking}/payments",headers=headers or self.a,json={"idempotency_key":key})
+
+    def refund_booking(self, booking, amount, key="refund-001", headers=None):
+        return self.client.post(f"/bookings/{booking}/refunds",headers=headers or self.a,json={
+            "idempotency_key":key,"amount_paise":amount,
+        })
+
+    def test_payment_is_idempotent_and_confirms_booking(self):
+        booking=self.create_reservation()
+        first=self.pay_booking(booking)
+        self.assertEqual(first.status_code,201,first.text)
+        self.assertEqual(first.json(),self.pay_booking(booking).json())
+        self.assertEqual(self.pay_booking(booking,"charge-002").status_code,409)
+        self.assertEqual(self.client.get(f"/bookings/{booking}",headers=self.a).json()["status"],"confirmed")
+        with connect() as conn:
+            count=conn.execute("SELECT count(*) AS count FROM payments WHERE booking_id=%s",(booking,)).fetchone()["count"]
+        self.assertEqual(count,1)
+
+    def test_payment_refund_ownership(self):
+        booking=self.create_reservation()
+        self.assertEqual(self.pay_booking(booking,headers=self.b).status_code,404)
+        self.assertEqual(self.pay_booking(booking).status_code,201)
+        self.assertEqual(self.refund_booking(booking,100,headers=self.b).status_code,404)
+        self.assertEqual(self.client.get(f"/bookings/{booking}/payment",headers=self.b).status_code,404)
+
+    def test_refund_limits_and_replay(self):
+        booking=self.create_reservation()
+        self.assertEqual(self.pay_booking(booking).status_code,201)
+        first=self.refund_booking(booking,4000)
+        self.assertEqual(first.status_code,201,first.text)
+        self.assertEqual(first.json(),self.refund_booking(booking,4000).json())
+        self.assertEqual(self.refund_booking(booking,3999).status_code,409)
+        self.assertEqual(self.refund_booking(booking,6001,"refund-002").status_code,409)
+        self.assertEqual(self.client.get(f"/bookings/{booking}/payment",headers=self.a).json()["refunded_paise"],4000)
+        self.assertEqual(self.client.get(f"/bookings/{booking}",headers=self.a).json()["status"],"confirmed")
+        full=self.refund_booking(booking,6000,"refund-003")
+        self.assertEqual(full.status_code,201,full.text)
+        self.assertEqual(full.json(),self.refund_booking(booking,6000,"refund-003").json())
+        self.assertEqual(self.client.get(f"/bookings/{booking}",headers=self.a).json()["status"],"cancelled")
+        self.assertEqual(self.client.get(f"/bookings/{booking}/payment",headers=self.a).json()["refunded_paise"],10000)
+        self.assertEqual(self.client.post("/bookings",headers=self.b,json={"seat_id":self.seat}).status_code,201)
+        with connect() as conn:
+            ledger=conn.execute("SELECT sum(r.amount_paise) AS total FROM refunds r JOIN payments p ON r.payment_id=p.id WHERE p.booking_id=%s",(booking,)).fetchone()
+        self.assertEqual(ledger["total"],10000)
+
+    def test_concurrent_duplicate_payment(self):
+        booking=self.create_reservation()
+        gate=Barrier(2)
+        def charge(_):
+            with TestClient(app) as client:
+                gate.wait(timeout=10)
+                return client.post(f"/bookings/{booking}/payments",headers=self.a,json={"idempotency_key":"same-key"})
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            a,b=list(pool.map(charge,range(2)))
+        self.assertEqual([a.status_code,b.status_code],[201,201])
+        self.assertEqual(a.json(),b.json())
+
+    def test_concurrent_refunds_cannot_exceed_payment(self):
+        booking=self.create_reservation()
+        self.assertEqual(self.pay_booking(booking).status_code,201)
+        gate=Barrier(2)
+        def issue(i):
+            with TestClient(app) as client:
+                gate.wait(timeout=10)
+                return client.post(f"/bookings/{booking}/refunds",headers=self.a,json={
+                    "idempotency_key":f"concurrent-{i}","amount_paise":6000,
+                }).status_code
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results=list(pool.map(issue,range(2)))
+        self.assertEqual(sorted(results),[201,409])
+        self.assertEqual(self.client.get(f"/bookings/{booking}/payment",headers=self.a).json()["refunded_paise"],6000)
+
+    def test_database_refund_constraint(self):
+        from psycopg.errors import CheckViolation
+        booking=self.create_reservation()
+        self.assertEqual(self.pay_booking(booking).status_code,201)
+        with self.assertRaises(CheckViolation):
+            with connect() as conn:
+                conn.execute("UPDATE payments SET refunded_paise=amount_paise+1 WHERE booking_id=%s",(booking,))
+        self.assertEqual(self.client.get(f"/bookings/{booking}/payment",headers=self.a).json()["refunded_paise"],0)

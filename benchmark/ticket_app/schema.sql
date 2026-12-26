@@ -33,3 +33,21 @@ CREATE TABLE IF NOT EXISTS bookings (
 CREATE UNIQUE INDEX IF NOT EXISTS one_active_booking_per_seat
 ON bookings(seat_id) WHERE status IN ('reserved','confirmed');
 CREATE INDEX IF NOT EXISTS bookings_by_user ON bookings(user_id);
+
+-- Phase 2B additive migration. Every amount is integral paise.
+CREATE TABLE IF NOT EXISTS payments (
+    id uuid PRIMARY KEY,
+    booking_id uuid NOT NULL UNIQUE REFERENCES bookings(id),
+    idempotency_key text NOT NULL CHECK (length(idempotency_key) BETWEEN 8 AND 128),
+    amount_paise bigint NOT NULL CHECK (amount_paise > 0),
+    refunded_paise bigint NOT NULL DEFAULT 0 CHECK (refunded_paise >= 0 AND refunded_paise <= amount_paise),
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS refunds (
+    id uuid PRIMARY KEY,
+    payment_id uuid NOT NULL REFERENCES payments(id),
+    idempotency_key text NOT NULL CHECK (length(idempotency_key) BETWEEN 8 AND 128),
+    amount_paise bigint NOT NULL CHECK (amount_paise > 0),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE(payment_id, idempotency_key)
+);
