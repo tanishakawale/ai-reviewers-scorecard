@@ -1,0 +1,21 @@
+name: Ticket integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  ticket:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-ticket.txt
+      - run: python -m benchmark.ticket_app.configure
+      - run: docker compose --env-file .env.ticket -f compose.ticket.yaml up -d --wait
+      - run: python -m benchmark.ticket_app.init_db
+      - run: python -m pytest -q
+        env:
+          TICKET_INTEGRATION: '1'
+      - if: always()
+        run: docker compose --env-file .env.ticket -f compose.ticket.yaml down -v
