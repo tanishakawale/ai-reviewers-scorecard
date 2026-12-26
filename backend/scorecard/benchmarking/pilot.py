@@ -118,10 +118,12 @@ def classify(result):
         return "assertion_failure"
     return "invalid"
 
-def verify(commit_ref="HEAD",dry_run=False):
+def verify(commit_ref="HEAD",dry_run=False,dataset="pilot"):
     commit=git("rev-parse","--verify",f"{commit_ref}^{{commit}}")
-    manifest=json.loads((PRIVATE/"dataset"/"pilot.json").read_text(encoding="utf-8"))
+    manifest=json.loads((PRIVATE/"dataset"/(dataset+".json")).read_text(encoding="utf-8"))
     files={path:read_commit(commit,path) for path in APP_FILES+TEST_FILES}
+    if dataset in {"batch2","batch3"}:
+        files["private_regression.py"]=(PRIVATE/"dataset"/"private_regression.py").read_text(encoding="utf-8")
     ids=[case["id"] for case in manifest]
     if len(ids)!=len(set(ids)):
         raise ValueError("Duplicate scenario identifier")
@@ -166,12 +168,13 @@ def verify(commit_ref="HEAD",dry_run=False):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline",default="HEAD")
+    parser.add_argument("--dataset",choices=("pilot","batch2","batch3"),default="pilot")
     parser.add_argument("--dry-run",action="store_true")
     parser.add_argument("--local-only",action="store_true",help="Required acknowledgement for database execution")
     args=parser.parse_args()
     if not args.dry_run and not args.local_only:
         parser.error("Use --local-only to verify against isolated synthetic databases")
-    raise SystemExit(0 if verify(args.baseline,args.dry_run) else 1)
+    raise SystemExit(0 if verify(args.baseline,args.dry_run,args.dataset) else 1)
 
 if __name__=="__main__":
     main()

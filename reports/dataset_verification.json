@@ -1,0 +1,14 @@
+{
+  "baseline_commit": "a8607165f92a0fd42f2ca7681d7dfd97b3096870",
+  "verified_cases": 40,
+  "category_counts": {
+    "authorization": 5,
+    "business_logic": 5,
+    "transaction_integrity": 5,
+    "edge_case": 5,
+    "clean": 10,
+    "race_condition": 5,
+    "sql_injection": 5
+  },
+  "reviewer_results_collected": false
+}
