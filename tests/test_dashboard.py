@@ -1,0 +1,35 @@
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from fastapi.testclient import TestClient
+from backend.scorecard.main import app
+from backend.scorecard.api import dashboard
+
+class DashboardTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
+        self.root=Path(self.temp.name);(self.root/"reports").mkdir()
+        self.patcher=patch.object(dashboard,"ROOT",self.root);self.patcher.start();self.addCleanup(self.patcher.stop)
+        self.client=TestClient(app);self.addCleanup(self.client.close)
+    def test_empty_reports_no_fabrication(self):
+        self.assertEqual(self.client.get("/api/v1/dashboard/experiments").json()["experiments"],[])
+    def test_report_listing(self):
+        data={"experiment":"mock-A","conditions":{}}
+        (self.root/"reports"/"mock-A-comparison.json").write_text(json.dumps(data))
+        self.assertEqual(self.client.get("/api/v1/dashboard/experiments").json()["experiments"],[data])
+    def test_missing_report_404(self):
+        self.assertEqual(self.client.get("/api/v1/dashboard/experiments/missing").status_code,404)
+    def test_private_inspection_off_by_default(self):
+        with patch.dict(os.environ,{"SCORECARD_PRIVATE_DASHBOARD":"0"}):
+            self.assertEqual(self.client.get("/api/v1/dashboard/runs/"+"a"*32).status_code,403)
+    def test_private_invalid_id(self):
+        with patch.dict(os.environ,{"SCORECARD_PRIVATE_DASHBOARD":"1"}):
+            self.assertEqual(self.client.get("/api/v1/dashboard/runs/not-valid").status_code,404)
+    def test_download_csv(self):
+        (self.root/"reports"/"mock-A-comparison.csv").write_text("condition,f1\nA,0.5")
+        response=self.client.get("/api/v1/dashboard/download/mock-A/csv")
+        self.assertEqual(response.status_code,200)
+        self.assertIn("A,0.5",response.text)
