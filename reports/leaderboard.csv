@@ -1,0 +1,4 @@
+experiment,reviewer,model,tp,fp,fn,precision,recall,f1,clean_false_alarm_rate,average_latency_ms,median_latency_ms,p95_latency_ms,total_observed_tokens,cost_known_runs,total_known_cost_usd
+gptoss-full-A,Groq (custom code-review prompt),openai/gpt-oss-120b,29,2,1,0.9354838709677419,0.9666666666666667,0.9508196721311475,0.1,1622.222,1495.635,2893.32,37463,0,
+gemini-full-A,Gemini (custom code-review prompt),gemini-flash-lite-latest,22,2,8,0.9166666666666666,0.7333333333333333,0.8148148148148148,0.0,2181.2265,1486.575,4485.65,15481,0,
+qwen-full-A,Groq (custom code-review prompt),qwen/qwen3.8-27b,15,1,15,0.9375,0.5,0.6521739130434783,0.0,646.06225,547.8050000000001,1405.03,14220,0,

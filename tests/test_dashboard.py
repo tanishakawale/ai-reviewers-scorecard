@@ -33,3 +33,15 @@ class DashboardTests(unittest.TestCase):
         response=self.client.get("/api/v1/dashboard/download/mock-A/csv")
         self.assertEqual(response.status_code,200)
         self.assertIn("A,0.5",response.text)
+
+    def test_leaderboard_empty_and_present(self):
+        route="/api/v1/dashboard/leaderboard"
+        self.assertEqual(self.client.get(route).json(),{"leaderboard":None})
+        data={"schema_version":1,"models":[]}
+        (self.root/"reports"/"leaderboard.json").write_text(json.dumps(data))
+        self.assertEqual(self.client.get(route).json(),{"leaderboard":data})
+
+    def test_leaderboard_download_allowlist(self):
+        (self.root/"reports"/"leaderboard.csv").write_text("model,f1\nmock,0.5")
+        self.assertEqual(self.client.get("/api/v1/dashboard/leaderboard/download/csv").status_code,200)
+        self.assertEqual(self.client.get("/api/v1/dashboard/leaderboard/download/txt").status_code,404)

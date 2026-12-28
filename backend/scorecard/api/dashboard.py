@@ -34,6 +34,19 @@ def experiments():
             results.append(data)
     return {"experiments":results,"private_inspection_enabled":os.getenv("SCORECARD_PRIVATE_DASHBOARD")=="1"}
 
+@router.get("/leaderboard")
+def leaderboard():
+    path=ROOT/"reports"/"leaderboard.json"
+    if not path.is_file(): return {"leaderboard":None}
+    return {"leaderboard":load(path)}
+
+@router.get("/leaderboard/download/{extension}")
+def download_leaderboard(extension:str):
+    if extension not in ("csv","json"):raise HTTPException(404,"Report not found")
+    path=ROOT/"reports"/f"leaderboard.{extension}"
+    if not path.is_file():raise HTTPException(404,"Report not found")
+    return FileResponse(path,filename=path.name,media_type="application/json" if extension=="json" else "text/csv")
+
 @router.get("/experiments/{name}")
 def experiment(name:str):
     return load(report_path(name))
