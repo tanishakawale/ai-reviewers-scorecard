@@ -68,7 +68,16 @@ def status(db,name):
             print(f"  {spec['benchmark_id']} {spec['condition']} repeat={spec['repetition']}: {j['state']} | {j['job_key']} | {j['error']}")
     return counts
 
-def run_experiment(db,name,confirm_live):
+def pace_after_success(db,name,seconds):
+    """Sleep only when another request is eligible and budget remains."""
+    exp=db.experiment(name)
+    if exp["spent_calls"]>=exp["max_calls"]: return
+    if not any(j["state"] in ("pending","rate_limited") for j in db.jobs(name)): return
+    if seconds>1: print(f"Request pacing: waiting {seconds} seconds...",flush=True)
+    time.sleep(seconds)
+
+def run_experiment(db,name,confirm_live,pace_seconds=1):
+    if not 1<=pace_seconds<=600: raise ValueError("Pacing must be 1–600 seconds")
     if not confirm_live: raise ValueError("Live calls require --confirm-live")
     adopt_receipts(db,name)
     exp=db.experiment(name);conf=json.loads(exp["config"])
@@ -124,7 +133,7 @@ def run_experiment(db,name,confirm_live):
             print(f"  findings={len(result.findings)} | latency={result.latency_ms} ms | tokens={result.total_tokens} | finalized={score['finalized']}",flush=True)
         except Exception:
             print("  Review saved; evaluation needs separate inspection.")
-        time.sleep(1)
+        pace_after_success(db,name,pace_seconds)
     status(db,name)
 
 def main():
@@ -139,7 +148,9 @@ def main():
     plan.add_argument("--baseline",default="ticket-baseline-v0.4")
     for name in ("run","status","recover","extend","retry"):
         s=sub.add_parser(name);s.add_argument("--name",required=True)
-        if name=="run": s.add_argument("--confirm-live",action="store_true")
+        if name=="run":
+            s.add_argument("--confirm-live",action="store_true")
+            s.add_argument("--pace-seconds",type=int,default=1,help="Wait between successful calls (1–600 seconds)")
         if name=="recover": s.add_argument("--confirm-process-stopped",action="store_true")
         if name=="extend": s.add_argument("--max-calls",type=int,required=True)
         if name=="retry":
@@ -160,7 +171,7 @@ def main():
             conf={"model":model,"baseline":commit,"cases":cases,"conditions":conditions,"repeats":args.repeats}
             if args.provider!="gemini": conf["provider"]=args.provider
             db.plan(args.name,conf,specs,args.max_calls);adopt_receipts(db,args.name);status(db,args.name)
-        elif args.command=="run":run_experiment(db,args.name,args.confirm_live)
+        elif args.command=="run":run_experiment(db,args.name,args.confirm_live,args.pace_seconds)
         elif args.command=="status":status(db,args.name)
         elif args.command=="extend":db.extend(args.name,args.max_calls);status(db,args.name)
         elif args.command=="recover":

@@ -1,0 +1,282 @@
+{
+  "planned_jobs": 24,
+  "completed_jobs": 24,
+  "finalized_jobs": 24,
+  "matched_slots": 8,
+  "matched_reviews": 24,
+  "excluded_completed_reviews": 0,
+  "complete": true,
+  "conditions": {
+    "A": {
+      "reviewer": "Groq (custom code-review prompt)",
+      "model": "openai/gpt-oss-120b",
+      "model_version": "openai/gpt-oss-120b",
+      "condition": "A",
+      "source": "live_api",
+      "observed_runs": 8,
+      "finalized_runs": 8,
+      "pending_runs": 0,
+      "unique_cases": 8,
+      "micro": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "macro_by_defect_category": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "categories": {
+        "authorization": {
+          "runs": 2,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "detection_rate": 1.0
+        },
+        "business_logic": {
+          "runs": 2,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "detection_rate": 1.0
+        },
+        "race_condition": {
+          "runs": 2,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "detection_rate": 1.0
+        }
+      },
+      "clean_runs": 2,
+      "clean_false_alarm_rate": 0.0,
+      "clean_any_finding_rate": 0.0,
+      "average_latency_ms": 1774.8787499999999,
+      "median_latency_ms": 1609.1799999999998,
+      "p95_latency_ms": 3071.12,
+      "total_observed_tokens": 7077,
+      "cost_known_runs": 0,
+      "total_known_cost_usd": null,
+      "consistency": {
+        "cases_with_multiple_repetitions": 0,
+        "mean_pairwise_detection_agreement": null,
+        "all_repetitions_agree_rate": null,
+        "always_detected_rate": null
+      }
+    },
+    "B": {
+      "reviewer": "Groq (custom code-review prompt)",
+      "model": "openai/gpt-oss-120b",
+      "model_version": "openai/gpt-oss-120b",
+      "condition": "B",
+      "source": "live_api",
+      "observed_runs": 8,
+      "finalized_runs": 8,
+      "pending_runs": 0,
+      "unique_cases": 8,
+      "micro": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "macro_by_defect_category": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "categories": {
+        "authorization": {
+          "runs": 2,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "detection_rate": 1.0
+        },
+        "business_logic": {
+          "runs": 2,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "detection_rate": 1.0
+        },
+        "race_condition": {
+          "runs": 2,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "detection_rate": 1.0
+        }
+      },
+      "clean_runs": 2,
+      "clean_false_alarm_rate": 0.0,
+      "clean_any_finding_rate": 0.0,
+      "average_latency_ms": 1886.21875,
+      "median_latency_ms": 1608.4299999999998,
+      "p95_latency_ms": 4409.91,
+      "total_observed_tokens": 42492,
+      "cost_known_runs": 0,
+      "total_known_cost_usd": null,
+      "consistency": {
+        "cases_with_multiple_repetitions": 0,
+        "mean_pairwise_detection_agreement": null,
+        "all_repetitions_agree_rate": null,
+        "always_detected_rate": null
+      }
+    },
+    "C": {
+      "reviewer": "Groq (custom code-review prompt)",
+      "model": "openai/gpt-oss-120b",
+      "model_version": "openai/gpt-oss-120b",
+      "condition": "C",
+      "source": "live_api",
+      "observed_runs": 8,
+      "finalized_runs": 8,
+      "pending_runs": 0,
+      "unique_cases": 8,
+      "micro": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "macro_by_defect_category": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "categories": {
+        "authorization": {
+          "runs": 2,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "detection_rate": 1.0
+        },
+        "business_logic": {
+          "runs": 2,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "detection_rate": 1.0
+        },
+        "race_condition": {
+          "runs": 2,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "detection_rate": 1.0
+        }
+      },
+      "clean_runs": 2,
+      "clean_false_alarm_rate": 0.0,
+      "clean_any_finding_rate": 0.0,
+      "average_latency_ms": 1929.5787500000001,
+      "median_latency_ms": 1511.025,
+      "p95_latency_ms": 3300.13,
+      "total_observed_tokens": 43205,
+      "cost_known_runs": 0,
+      "total_known_cost_usd": null,
+      "consistency": {
+        "cases_with_multiple_repetitions": 0,
+        "mean_pairwise_detection_agreement": null,
+        "all_repetitions_agree_rate": null,
+        "always_detected_rate": null
+      }
+    }
+  },
+  "uncertainty": {
+    "defective_case_clusters": 6,
+    "intervals": {
+      "A": {
+        "case_mean_detection_rate": 1,
+        "bootstrap_95_ci": [
+          1,
+          1
+        ]
+      },
+      "B": {
+        "case_mean_detection_rate": 1,
+        "bootstrap_95_ci": [
+          1,
+          1
+        ]
+      },
+      "C": {
+        "case_mean_detection_rate": 1,
+        "bootstrap_95_ci": [
+          1,
+          1
+        ]
+      }
+    },
+    "paired_changes": {
+      "B-A": {
+        "difference": 0,
+        "bootstrap_95_ci": [
+          0,
+          0
+        ]
+      },
+      "C-A": {
+        "difference": 0,
+        "bootstrap_95_ci": [
+          0,
+          0
+        ]
+      },
+      "C-B": {
+        "difference": 0,
+        "bootstrap_95_ci": [
+          0,
+          0
+        ]
+      }
+    },
+    "method": "Scenario-cluster percentile bootstrap, paired resampling; exploratory synthetic dataset; small cluster count.",
+    "draws": 5000,
+    "seed": 20261226
+  },
+  "note": "Only the same scenario/repetition slots across each selected condition are compared; pending or missing slots are excluded from all conditions.",
+  "experiment": "gptoss-context-pilot",
+  "baseline_commit": "a8607165f92a0fd42f2ca7681d7dfd97b3096870",
+  "api_attempts": 18,
+  "cases": 8,
+  "repeats": 1
+}

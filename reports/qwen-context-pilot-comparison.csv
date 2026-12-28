@@ -1,0 +1,4 @@
+condition,runs,tp,fp,fn,precision,recall,f1,clean_false_alarm_rate,average_latency_ms,total_observed_tokens,mean_pairwise_detection_agreement
+A,8,3,0,3,1.0,0.5,0.6666666666666666,0.0,690.8175,2634,
+B,8,2,0,4,1.0,0.3333333333333333,0.5,0.0,1176.66625,38324,
+C,8,5,0,1,1.0,0.8333333333333334,0.9090909090909091,0.0,946.485,40386,
