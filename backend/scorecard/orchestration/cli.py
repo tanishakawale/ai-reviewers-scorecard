@@ -1,7 +1,6 @@
 """Budgeted, resumable, sequential reviewer experiments. No automatic retry of ambiguous calls."""
 import argparse
 from collections import Counter
-from getpass import getpass
 import json
 import os
 import re
@@ -10,7 +9,8 @@ from pathlib import Path
 from backend.scorecard.benchmarking.pilot import PRIVATE, git
 from backend.scorecard.reviewers.context import build_input
 from backend.scorecard.reviewers.contracts import ReviewResult
-from backend.scorecard.reviewers.gemini import GeminiReviewer, ReviewError
+from backend.scorecard.reviewers.gemini import ReviewError
+from backend.scorecard.reviewers.registry import OPTIONS, NAMES, adapter, get_key, validate_model
 from backend.scorecard.evaluation.cli import evaluate_run
 from .ledger import Ledger
 
@@ -19,13 +19,13 @@ def ledger():
     directory.mkdir(parents=True,exist_ok=True)
     return Ledger(directory/"runs.sqlite3")
 
-def make_specs(cases,conditions,repeats,model,baseline):
+def make_specs(cases,conditions,repeats,model,baseline,provider='gemini'):
     specs=[]
     for case in cases:
         for condition in conditions:
             inp=build_input(case,baseline,condition)
             for repetition in range(1,repeats+1):
-                specs.append({"provider":"gemini","model":model,"benchmark_id":case,"condition":condition,
+                specs.append({"provider":provider,"model":model,"benchmark_id":case,"condition":condition,
                     "baseline_commit":inp.baseline_commit,"input_sha256":inp.input_sha256,"repetition":repetition})
     return specs
 
@@ -33,12 +33,12 @@ def receipts():
     rows=[]
     for path in sorted((PRIVATE/"reviewer_runs").glob("*.json"),key=lambda p:p.stat().st_mtime):
         result=ReviewResult.model_validate_json(path.read_text(encoding="utf-8"))
-        if result.source=="live_api" and result.reviewer=="Gemini (custom code-review prompt)":
+        if result.source=="live_api" and result.reviewer in NAMES.values():
             rows.append(result)
     return rows
 
 def same(spec,result):
-    return all(getattr(result,k)==spec[k] for k in ("model","benchmark_id","condition","baseline_commit","input_sha256"))
+    return result.reviewer==NAMES[spec.get("provider","gemini")] and all(getattr(result,k)==spec[k] for k in ("model","benchmark_id","condition","baseline_commit","input_sha256"))
 
 def adopt_receipts(db,name):
     existing=receipts()
@@ -80,9 +80,8 @@ def run_experiment(db,name,confirm_live):
         return
     if exp["spent_calls"]>=exp["max_calls"] or not any(j["state"] in ("pending","rate_limited") for j in jobs):
         return
-    key=os.getenv("GEMINI_API_KEY") or getpass("Gemini API key (hidden): ").strip()
-    if not key: raise ValueError("Missing Gemini API key")
-    adapter=GeminiReviewer(key,conf["model"])
+    provider=conf.get("provider","gemini")
+    reviewer=adapter(provider,get_key(provider),conf["model"])
     versions={j["model_version"] for j in jobs if j["state"]=="succeeded" and j["model_version"]}
     if len(versions)>1: raise ValueError("Model version drift detected; stop and separate experiments")
     for j in jobs:
@@ -94,7 +93,7 @@ def run_experiment(db,name,confirm_live):
         if not attempt: continue
         print(f"Reviewing {spec['benchmark_id']} / {spec['condition']} / repeat {spec['repetition']}...",flush=True)
         try:
-            result=adapter.review(inp)
+            result=reviewer.review(inp)
             save_receipt(result)
             db.finish(attempt,"succeeded",result.run_id,result.model_version)
         except ReviewError as exc:
@@ -133,6 +132,7 @@ def main():
     sub=p.add_subparsers(dest="command",required=True)
     plan=sub.add_parser("plan")
     plan.add_argument("--name",required=True);plan.add_argument("--model",required=True)
+    plan.add_argument("--provider",choices=OPTIONS,default="gemini")
     plan.add_argument("--cases",required=True,help="Comma-separated scenario IDs, or all")
     plan.add_argument("--conditions",default="A")
     plan.add_argument("--repeats",type=int,default=1);plan.add_argument("--max-calls",type=int,required=True)
@@ -155,8 +155,10 @@ def main():
                 p.error("Duplicate or invalid scenarios/context conditions")
             if not 1<=args.repeats<=10 or not 1<=args.max_calls<=2000:p.error("Invalid repeats or request budget")
             commit=git("rev-parse","--verify",f"{args.baseline}^{{commit}}")
-            specs=make_specs(cases,conditions,args.repeats,args.model,commit)
-            conf={"model":args.model,"baseline":commit,"cases":cases,"conditions":conditions,"repeats":args.repeats}
+            model=validate_model(args.provider,args.model)
+            specs=make_specs(cases,conditions,args.repeats,model,commit,args.provider)
+            conf={"model":model,"baseline":commit,"cases":cases,"conditions":conditions,"repeats":args.repeats}
+            if args.provider!="gemini": conf["provider"]=args.provider
             db.plan(args.name,conf,specs,args.max_calls);adopt_receipts(db,args.name);status(db,args.name)
         elif args.command=="run":run_experiment(db,args.name,args.confirm_live)
         elif args.command=="status":status(db,args.name)

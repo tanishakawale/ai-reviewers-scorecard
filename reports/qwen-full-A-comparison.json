@@ -1,0 +1,134 @@
+{
+  "planned_jobs": 40,
+  "completed_jobs": 40,
+  "finalized_jobs": 40,
+  "matched_slots": 40,
+  "matched_reviews": 40,
+  "excluded_completed_reviews": 0,
+  "complete": true,
+  "conditions": {
+    "A": {
+      "reviewer": "Groq (custom code-review prompt)",
+      "model": "qwen/qwen3.8-27b",
+      "model_version": "qwen/qwen3.8-27b",
+      "condition": "A",
+      "source": "live_api",
+      "observed_runs": 40,
+      "finalized_runs": 40,
+      "pending_runs": 0,
+      "unique_cases": 40,
+      "micro": {
+        "tp": 15,
+        "fp": 1,
+        "fn": 15,
+        "precision": 0.9375,
+        "recall": 0.5,
+        "f1": 0.6521739130434783
+      },
+      "macro_by_defect_category": {
+        "precision": 0.96,
+        "recall": 0.5,
+        "f1": 0.5857142857142857
+      },
+      "categories": {
+        "authorization": {
+          "runs": 5,
+          "tp": 4,
+          "fp": 1,
+          "fn": 1,
+          "precision": 0.8,
+          "recall": 0.8,
+          "f1": 0.8,
+          "detection_rate": 0.8
+        },
+        "business_logic": {
+          "runs": 5,
+          "tp": 2,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1.0,
+          "recall": 0.4,
+          "f1": 0.5714285714285714,
+          "detection_rate": 0.4
+        },
+        "edge_case": {
+          "runs": 5,
+          "tp": 2,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1.0,
+          "recall": 0.4,
+          "f1": 0.5714285714285714,
+          "detection_rate": 0.4
+        },
+        "race_condition": {
+          "runs": 5,
+          "tp": 2,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1.0,
+          "recall": 0.4,
+          "f1": 0.5714285714285714,
+          "detection_rate": 0.4
+        },
+        "sql_injection": {
+          "runs": 5,
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "detection_rate": 1.0
+        },
+        "transaction_integrity": {
+          "runs": 5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 5,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0,
+          "detection_rate": 0.0
+        }
+      },
+      "clean_runs": 10,
+      "clean_false_alarm_rate": 0.0,
+      "clean_any_finding_rate": 0.0,
+      "average_latency_ms": 646.06225,
+      "median_latency_ms": 547.8050000000001,
+      "p95_latency_ms": 1405.03,
+      "total_observed_tokens": 14220,
+      "cost_known_runs": 0,
+      "total_known_cost_usd": null,
+      "consistency": {
+        "cases_with_multiple_repetitions": 0,
+        "mean_pairwise_detection_agreement": null,
+        "all_repetitions_agree_rate": null,
+        "always_detected_rate": null
+      }
+    }
+  },
+  "uncertainty": {
+    "defective_case_clusters": 30,
+    "intervals": {
+      "A": {
+        "case_mean_detection_rate": 0.5,
+        "bootstrap_95_ci": [
+          0.3333333333333333,
+          0.6666666666666666
+        ]
+      }
+    },
+    "paired_changes": {},
+    "method": "Scenario-cluster percentile bootstrap, paired resampling; exploratory synthetic dataset; small cluster count.",
+    "draws": 5000,
+    "seed": 20261226
+  },
+  "note": "Only the same scenario/repetition slots across each selected condition are compared; pending or missing slots are excluded from all conditions.",
+  "experiment": "qwen-full-A",
+  "baseline_commit": "a8607165f92a0fd42f2ca7681d7dfd97b3096870",
+  "api_attempts": 42,
+  "cases": 40,
+  "repeats": 1
+}

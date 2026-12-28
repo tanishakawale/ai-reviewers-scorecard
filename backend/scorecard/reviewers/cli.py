@@ -1,16 +1,12 @@
 """One-call review CLI. No secrets in command-line arguments or stored results."""
 import argparse
-from getpass import getpass
-import os
 from pathlib import Path
 from uuid import uuid4
 from backend.scorecard.benchmarking.pilot import PRIVATE
 from .contracts import ReviewPayload, ReviewResult
 from .context import build_input
-from .gemini import GeminiReviewer, ReviewError, list_models
-
-def key():
-    return os.getenv("GEMINI_API_KEY") or getpass("Gemini API key (hidden): ").strip()
+from .gemini import ReviewError
+from .registry import OPTIONS, adapter, models, get_key
 
 def save(result):
     root=PRIVATE/"reviewer_runs"
@@ -26,13 +22,15 @@ def save(result):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     subs=parser.add_subparsers(dest="command",required=True)
-    subs.add_parser("models")
+    models_parser=subs.add_parser("models")
+    models_parser.add_argument("--provider",choices=OPTIONS,default="gemini")
     for name in ("review","fixture","export","manual-import"):
         sub=subs.add_parser(name)
         sub.add_argument("--case",required=True)
         sub.add_argument("--baseline",default="ticket-baseline-v0.4")
         sub.add_argument("--condition",choices=("A","B","C"),default="A")
         if name=="review":
+            sub.add_argument("--provider",choices=OPTIONS,default="gemini")
             sub.add_argument("--model",required=True)
             sub.add_argument("--confirm-live",action="store_true")
         if name=="manual-import":
@@ -42,7 +40,7 @@ def main():
     args=parser.parse_args()
     try:
         if args.command=="models":
-            for name in list_models(key()): print(name)
+            for name in models(args.provider,get_key(args.provider)): print(name)
             return
         review_input=build_input(args.case,args.baseline,args.condition)
         if args.command=="export":
@@ -54,7 +52,7 @@ def main():
         if args.command=="review":
             if not args.confirm_live:
                 parser.error("One real API call requires --confirm-live")
-            save(GeminiReviewer(key(),args.model).review(review_input))
+            save(adapter(args.provider,get_key(args.provider),args.model).review(review_input))
             return
         payload=(ReviewPayload.model_validate_json(args.file.read_text(encoding="utf-8"))
                  if args.command=="manual-import" else ReviewPayload(findings=[]))
