@@ -1,11 +1,11 @@
 {
   "planned_jobs": 72,
   "completed_jobs": 72,
-  "finalized_jobs": 62,
-  "matched_slots": 18,
-  "matched_reviews": 54,
-  "excluded_completed_reviews": 18,
-  "complete": false,
+  "finalized_jobs": 72,
+  "matched_slots": 24,
+  "matched_reviews": 72,
+  "excluded_completed_reviews": 0,
+  "complete": true,
   "conditions": {
     "A": {
       "reviewer": "Groq (custom code-review prompt)",
@@ -13,12 +13,12 @@
       "model_version": "openai/gpt-oss-120b",
       "condition": "A",
       "source": "live_api",
-      "observed_runs": 18,
-      "finalized_runs": 18,
+      "observed_runs": 24,
+      "finalized_runs": 24,
       "pending_runs": 0,
       "unique_cases": 8,
       "micro": {
-        "tp": 12,
+        "tp": 18,
         "fp": 0,
         "fn": 0,
         "precision": 1.0,
@@ -32,8 +32,8 @@
       },
       "categories": {
         "authorization": {
-          "runs": 4,
-          "tp": 4,
+          "runs": 6,
+          "tp": 6,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -42,8 +42,8 @@
           "detection_rate": 1.0
         },
         "business_logic": {
-          "runs": 4,
-          "tp": 4,
+          "runs": 6,
+          "tp": 6,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -52,8 +52,8 @@
           "detection_rate": 1.0
         },
         "race_condition": {
-          "runs": 4,
-          "tp": 4,
+          "runs": 6,
+          "tp": 6,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -65,14 +65,14 @@
       "clean_runs": 6,
       "clean_false_alarm_rate": 0.0,
       "clean_any_finding_rate": 0.0,
-      "average_latency_ms": 1304.336111111111,
-      "median_latency_ms": 1195.5749999999998,
-      "p95_latency_ms": 3071.12,
-      "total_observed_tokens": 15289,
+      "average_latency_ms": 1288.2683333333332,
+      "median_latency_ms": 1247.4299999999998,
+      "p95_latency_ms": 2271.04,
+      "total_observed_tokens": 21506,
       "cost_known_runs": 0,
       "total_known_cost_usd": null,
       "consistency": {
-        "cases_with_multiple_repetitions": 3,
+        "cases_with_multiple_repetitions": 6,
         "mean_pairwise_detection_agreement": 1,
         "all_repetitions_agree_rate": 1,
         "always_detected_rate": 1
@@ -84,12 +84,12 @@
       "model_version": "openai/gpt-oss-120b",
       "condition": "B",
       "source": "live_api",
-      "observed_runs": 18,
-      "finalized_runs": 18,
+      "observed_runs": 24,
+      "finalized_runs": 24,
       "pending_runs": 0,
       "unique_cases": 8,
       "micro": {
-        "tp": 12,
+        "tp": 18,
         "fp": 0,
         "fn": 0,
         "precision": 1.0,
@@ -103,8 +103,8 @@
       },
       "categories": {
         "authorization": {
-          "runs": 4,
-          "tp": 4,
+          "runs": 6,
+          "tp": 6,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -113,8 +113,8 @@
           "detection_rate": 1.0
         },
         "business_logic": {
-          "runs": 4,
-          "tp": 4,
+          "runs": 6,
+          "tp": 6,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -123,8 +123,8 @@
           "detection_rate": 1.0
         },
         "race_condition": {
-          "runs": 4,
-          "tp": 4,
+          "runs": 6,
+          "tp": 6,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -136,14 +136,14 @@
       "clean_runs": 6,
       "clean_false_alarm_rate": 0.0,
       "clean_any_finding_rate": 0.0,
-      "average_latency_ms": 2680.882777777778,
-      "median_latency_ms": 1623.665,
-      "p95_latency_ms": 21103.12,
-      "total_observed_tokens": 92402,
+      "average_latency_ms": 2852.50125,
+      "median_latency_ms": 1701.465,
+      "p95_latency_ms": 6491.4,
+      "total_observed_tokens": 129834,
       "cost_known_runs": 0,
       "total_known_cost_usd": null,
       "consistency": {
-        "cases_with_multiple_repetitions": 3,
+        "cases_with_multiple_repetitions": 6,
         "mean_pairwise_detection_agreement": 1,
         "all_repetitions_agree_rate": 1,
         "always_detected_rate": 1
@@ -155,12 +155,12 @@
       "model_version": "openai/gpt-oss-120b",
       "condition": "C",
       "source": "live_api",
-      "observed_runs": 18,
-      "finalized_runs": 18,
+      "observed_runs": 24,
+      "finalized_runs": 24,
       "pending_runs": 0,
       "unique_cases": 8,
       "micro": {
-        "tp": 12,
+        "tp": 18,
         "fp": 0,
         "fn": 0,
         "precision": 1.0,
@@ -174,8 +174,8 @@
       },
       "categories": {
         "authorization": {
-          "runs": 4,
-          "tp": 4,
+          "runs": 6,
+          "tp": 6,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -184,8 +184,8 @@
           "detection_rate": 1.0
         },
         "business_logic": {
-          "runs": 4,
-          "tp": 4,
+          "runs": 6,
+          "tp": 6,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -194,8 +194,8 @@
           "detection_rate": 1.0
         },
         "race_condition": {
-          "runs": 4,
-          "tp": 4,
+          "runs": 6,
+          "tp": 6,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -207,14 +207,14 @@
       "clean_runs": 6,
       "clean_false_alarm_rate": 0.0,
       "clean_any_finding_rate": 0.0,
-      "average_latency_ms": 1666.2644444444445,
-      "median_latency_ms": 1504.825,
-      "p95_latency_ms": 3300.13,
-      "total_observed_tokens": 97029,
+      "average_latency_ms": 1923.81,
+      "median_latency_ms": 1561.21,
+      "p95_latency_ms": 4746.52,
+      "total_observed_tokens": 133947,
       "cost_known_runs": 0,
       "total_known_cost_usd": null,
       "consistency": {
-        "cases_with_multiple_repetitions": 3,
+        "cases_with_multiple_repetitions": 6,
         "mean_pairwise_detection_agreement": 1,
         "all_repetitions_agree_rate": 1,
         "always_detected_rate": 1
