@@ -34,6 +34,18 @@ def experiments():
             results.append(data)
     return {"experiments":results,"private_inspection_enabled":os.getenv("SCORECARD_PRIVATE_DASHBOARD")=="1"}
 
+@router.get("/context-study")
+def context_study():
+    path=ROOT/"reports"/"context-study.json"
+    return {"study":load(path) if path.is_file() else None}
+
+@router.get("/context-study/download/{extension}")
+def download_context_study(extension:str):
+    if extension not in ("csv","json"):raise HTTPException(404,"Report not found")
+    path=ROOT/"reports"/f"context-study.{extension}"
+    if not path.is_file():raise HTTPException(404,"Report not found")
+    return FileResponse(path,filename=path.name,media_type="application/json" if extension=="json" else "text/csv")
+
 @router.get("/leaderboard")
 def leaderboard():
     path=ROOT/"reports"/"leaderboard.json"

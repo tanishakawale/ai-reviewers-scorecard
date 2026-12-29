@@ -45,3 +45,12 @@ class DashboardTests(unittest.TestCase):
         (self.root/"reports"/"leaderboard.csv").write_text("model,f1\nmock,0.5")
         self.assertEqual(self.client.get("/api/v1/dashboard/leaderboard/download/csv").status_code,200)
         self.assertEqual(self.client.get("/api/v1/dashboard/leaderboard/download/txt").status_code,404)
+
+    def test_context_study_report(self):
+        route="/api/v1/dashboard/context-study"
+        self.assertEqual(self.client.get(route).json(),{"study":None})
+        data={"models":[]}
+        (self.root/"reports"/"context-study.json").write_text(json.dumps(data))
+        self.assertEqual(self.client.get(route).json(),{"study":data})
+        self.assertEqual(self.client.get(route+"/download/json").status_code,200)
+        self.assertEqual(self.client.get(route+"/download/txt").status_code,404)
