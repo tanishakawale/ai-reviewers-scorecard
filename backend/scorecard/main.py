@@ -6,7 +6,7 @@ from backend.scorecard.api.dashboard import router as dashboard_router
 
 app = FastAPI(
     title="AI Reviewer's Scorecard",
-    version="0.16.0",
+    version="1.0.0",
     description="Benchmark platform for independent AI code review evaluation.",
 )
 # Local research workbench. Reject non-loopback Host headers (DNS rebinding).
