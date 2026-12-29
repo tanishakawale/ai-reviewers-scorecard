@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "a8607165f92a0fd42f2ca7681d7dfd97b3096870",
+  "source_commit_before_manifest": "fd06dc56f3119ca7121f48cbdb9c8f9c0ece830c",
+  "python": "3.12.10",
+  "platform": "Windows",
+  "dependencies": {
+    "fastapi": "0.168.5",
+    "uvicorn": "0.58.0",
+    "httpx": "0.29.0",
+    "pydantic": "2.14.4",
+    "pytest": "9.2.0",
+    "hypothesis": "6.179.0",
+    "psycopg": "3.3.11",
+    "psycopg-binary": "3.3.11"
+  },
+  "frontend_lock_sha256": "9876c8ebd6113cc9ff15b1537cc7649d4796c3e7d1914600c21e7b34ad473da4",
+  "aggregate_report_sha256": {
+    "dataset_verification.json": "9f0b8f417aec249bf6544737e33d8132cdd7f6423c0fc90ed909a860425cebc5",
+    "leaderboard.json": "7962c61cb2c6865ae0bb0ee460264764bca5455552d410325e7796842847b3af",
+    "context-study.json": "4558c59b07b5b4d8311cc4336d94a5b0daf3d9c7ea0ac318b22c229da393576f",
+    "gemini-full-A-comparison.json": "7c276acb9927cee5ae1ef9019402876236d8af951495ac07ab3ace93903a3f9f",
+    "gptoss-full-A-comparison.json": "4106e285fe1dd4bd54e83e5cb23b6f724ff77b9a13e10e2aa6751bd6c3eb4dac",
+    "qwen-full-A-comparison.json": "3e44b9659537ff1029c484a7c832724ce7c13edef33de7829bb952c56c019770",
+    "gemini-context-repeat3-comparison.json": "4924bd17af9eea9f94adf97c101b7259995e48b5f8979f205f791204308f28b0",
+    "gptoss-context-repeat3-comparison.json": "973f4946806ae274a5a7775f48dc31acd21f9c296588af1b355993dbee5e0ba5",
+    "qwen-context-repeat3-comparison.json": "44c97887a3fceaa4731dfe9ea5089a7c2bfee3ab3c36cc0f47b72d305498611a"
+  },
+  "note": "Records installed versions and file digests, not a fully pinned cross-platform environment or a signed attestation. Private benchmark inputs and receipts are not included."
+}

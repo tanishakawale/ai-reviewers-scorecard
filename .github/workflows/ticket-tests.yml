@@ -14,7 +14,7 @@ jobs:
       - run: python -m benchmark.ticket_app.configure
       - run: docker compose --env-file .env.ticket -f compose.ticket.yaml up -d --wait
       - run: python -m benchmark.ticket_app.init_db
-      - run: python -m pytest -q
+      - run: python -m pytest -q --tb=short
         env:
           TICKET_INTEGRATION: '1'
       - if: always()

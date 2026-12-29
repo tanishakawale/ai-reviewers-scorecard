@@ -89,15 +89,22 @@ def snapshot(directory, files):
         path.parent.mkdir(parents=True,exist_ok=True)
         path.write_text(content,encoding="utf-8",newline="\n")
 
+def isolated_environment(source, secret, db):
+    # Do not inherit LLM credentials, cloud tokens, proxies, PYTHONPATH or arbitrary
+    # application configuration. Retain only OS essentials needed by Python.
+    allowed={"PATH","SYSTEMROOT","WINDIR","COMSPEC","PATHEXT","TEMP","TMP","TMPDIR",
+             "SYSTEMDRIVE","HOMEDRIVE","HOMEPATH","USERPROFILE","HOME","LANG","LC_ALL"}
+    env={k:v for k,v in source.items() if k.upper() in allowed}
+    env.update(TICKET_DB_PASSWORD=secret,SCORECARD_CASE_DB=db,TICKET_INTEGRATION="1",
+               PYTHONNOUSERSITE="1",PYTHONDONTWRITEBYTECODE="1")
+    return env
+
 def execute_case(files, test, secret):
     # Each execution gets a fresh database and an independent source directory.
     with tempfile.TemporaryDirectory(prefix="case-",dir=PRIVATE) as temp, case_db(secret) as db:
         directory=Path(temp)
         snapshot(directory,files)
-        env=os.environ.copy()
-        env.pop("PYTHONPATH",None)
-        env.update(TICKET_DB_PASSWORD=secret,SCORECARD_CASE_DB=db,TICKET_INTEGRATION="1",
-                   PYTHONNOUSERSITE="1",PYTHONDONTWRITEBYTECODE="1")
+        env=isolated_environment(os.environ,secret,db)
         setup=run([sys.executable,"-m","benchmark.ticket_app.init_db"],directory,env)
         if setup.returncode:
             raise RuntimeError("Isolated schema initialization failed; check local database configuration.")

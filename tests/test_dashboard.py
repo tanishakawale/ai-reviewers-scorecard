@@ -13,7 +13,7 @@ class DashboardTests(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         self.root=Path(self.temp.name);(self.root/"reports").mkdir()
         self.patcher=patch.object(dashboard,"ROOT",self.root);self.patcher.start();self.addCleanup(self.patcher.stop)
-        self.client=TestClient(app);self.addCleanup(self.client.close)
+        self.client=TestClient(app,base_url="http://localhost");self.addCleanup(self.client.close)
     def test_empty_reports_no_fabrication(self):
         self.assertEqual(self.client.get("/api/v1/dashboard/experiments").json()["experiments"],[])
     def test_report_listing(self):
@@ -54,3 +54,24 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(self.client.get(route).json(),{"study":data})
         self.assertEqual(self.client.get(route+"/download/json").status_code,200)
         self.assertEqual(self.client.get(route+"/download/txt").status_code,404)
+
+    def test_nonlocal_host_denied(self):
+        self.assertEqual(self.client.get("/api/v1/health",headers={"host":"untrusted.example"}).status_code,400)
+
+    def test_private_cross_origin_denied(self):
+        with patch.dict(os.environ,{"SCORECARD_PRIVATE_DASHBOARD":"1"}):
+            path="/api/v1/dashboard/runs/"+"a"*32
+            self.assertEqual(self.client.get(path,headers={"origin":"https://untrusted.example"}).status_code,403)
+            self.assertEqual(self.client.get(path,headers={"sec-fetch-site":"cross-site"}).status_code,403)
+
+    def test_security_response_headers(self):
+        response=self.client.get("/api/v1/dashboard/experiments")
+        self.assertEqual(response.headers["cache-control"],"no-store")
+        self.assertEqual(response.headers["x-content-type-options"],"nosniff")
+
+    def test_report_symlink_escape(self):
+        target=self.root/"outside.json";target.write_text("{}")
+        link=self.root/"reports"/"leaderboard.json"
+        try:link.symlink_to(target)
+        except OSError:self.skipTest("Symlink creation unavailable on this OS")
+        self.assertEqual(self.client.get("/api/v1/dashboard/leaderboard").status_code,404)

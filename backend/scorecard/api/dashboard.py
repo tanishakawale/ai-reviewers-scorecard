@@ -11,19 +11,30 @@ from backend.scorecard.benchmarking.pilot import mutate, read_commit
 ROOT=Path(__file__).resolve().parents[3]
 router=APIRouter(prefix="/dashboard",tags=["dashboard"])
 
+def checked_file(path, directory):
+    # Refuse report/receipt symlinks escaping the intended repository directory.
+    root=ROOT.resolve()/directory
+    if not path.is_file() or not path.resolve().is_relative_to(root):
+        raise HTTPException(404,"File not found")
+    return path
+
 def report_path(name,extension="json"):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}",name) or extension not in ("json","csv"):
         raise HTTPException(404,"Report not found")
     path=ROOT/"reports"/f"{name}-comparison.{extension}"
-    if not path.is_file():raise HTTPException(404,"Report not found")
-    return path
+    return checked_file(path,"reports")
 
 def load(path):
-    return json.loads(path.read_text(encoding="utf-8"))
+    directory=".private" if path.is_relative_to(ROOT/".private") else "reports"
+    return json.loads(checked_file(path,directory).read_text(encoding="utf-8"))
 
 def private_access(request):
     if os.getenv("SCORECARD_PRIVATE_DASHBOARD")!="1" or not request.client or request.client.host not in ("127.0.0.1","::1","testclient"):
         raise HTTPException(403,"Private inspection is disabled outside the explicit local mode")
+    origin=request.headers.get("origin")
+    allowed={f"http://{host}:{port}" for host in ("localhost","127.0.0.1") for port in (5174,8001)}
+    if (origin is not None and origin not in allowed) or request.headers.get("sec-fetch-site")=="cross-site":
+        raise HTTPException(403,"Cross-origin private inspection denied")
 
 @router.get("/experiments")
 def experiments():
@@ -44,7 +55,7 @@ def download_context_study(extension:str):
     if extension not in ("csv","json"):raise HTTPException(404,"Report not found")
     path=ROOT/"reports"/f"context-study.{extension}"
     if not path.is_file():raise HTTPException(404,"Report not found")
-    return FileResponse(path,filename=path.name,media_type="application/json" if extension=="json" else "text/csv")
+    return FileResponse(checked_file(path,"reports"),filename=path.name,media_type="application/json" if extension=="json" else "text/csv")
 
 @router.get("/leaderboard")
 def leaderboard():
@@ -57,7 +68,7 @@ def download_leaderboard(extension:str):
     if extension not in ("csv","json"):raise HTTPException(404,"Report not found")
     path=ROOT/"reports"/f"leaderboard.{extension}"
     if not path.is_file():raise HTTPException(404,"Report not found")
-    return FileResponse(path,filename=path.name,media_type="application/json" if extension=="json" else "text/csv")
+    return FileResponse(checked_file(path,"reports"),filename=path.name,media_type="application/json" if extension=="json" else "text/csv")
 
 @router.get("/experiments/{name}")
 def experiment(name:str):
@@ -66,7 +77,7 @@ def experiment(name:str):
 @router.get("/download/{name}/{extension}")
 def download(name:str,extension:str):
     path=report_path(name,extension)
-    return FileResponse(path,filename=path.name,media_type="application/json" if extension=="json" else "text/csv")
+    return FileResponse(checked_file(path,"reports"),filename=path.name,media_type="application/json" if extension=="json" else "text/csv")
 
 @router.get("/experiments/{name}/runs")
 def runs(name:str,request:Request):
@@ -74,7 +85,7 @@ def runs(name:str,request:Request):
     report_path(name)
     db_path=ROOT/".private"/"orchestration"/"runs.sqlite3"
     if not db_path.is_file():return {"runs":[]}
-    uri=db_path.resolve().as_uri()+"?mode=ro"
+    uri=checked_file(db_path,".private").resolve().as_uri()+"?mode=ro"
     with sqlite3.connect(uri,uri=True) as db:
         db.row_factory=sqlite3.Row
         records=db.execute("SELECT j.spec,j.result_id,j.state FROM experiment_jobs e JOIN jobs j ON j.job_key=e.job_key WHERE e.name=? ORDER BY e.ordinal",(name,)).fetchall()

@@ -4,7 +4,7 @@ from backend.scorecard.main import app
 
 class SystemTests(unittest.TestCase):
     def setUp(self):
-        self.client = TestClient(app)
+        self.client = TestClient(app,base_url="http://localhost")
         self.addCleanup(self.client.close)
 
     def test_health(self):
